@@ -1,0 +1,62 @@
+{
+  "corpus_docs": 6,
+  "eval_queries": 24,
+  "fixed_chunking": {
+    "num_chunks": 64,
+    "metrics": {
+      "bm25": {
+        "queries": 24,
+        "recall_at_1_pct": 62.5,
+        "recall_at_3_pct": 79.17,
+        "recall_at_5_pct": 83.33,
+        "mrr_at_5": 0.7188,
+        "mean_latency_ms": 0.657
+      },
+      "vector_tfidf": {
+        "queries": 24,
+        "recall_at_1_pct": 58.33,
+        "recall_at_3_pct": 75.0,
+        "recall_at_5_pct": 87.5,
+        "mrr_at_5": 0.6958,
+        "mean_latency_ms": 0.192
+      },
+      "hybrid_rrf": {
+        "queries": 24,
+        "recall_at_1_pct": 62.5,
+        "recall_at_3_pct": 75.0,
+        "recall_at_5_pct": 83.33,
+        "mrr_at_5": 0.7083,
+        "mean_latency_ms": 0.723
+      }
+    }
+  },
+  "heading_aware_chunking": {
+    "num_chunks": 63,
+    "metrics": {
+      "bm25": {
+        "queries": 24,
+        "recall_at_1_pct": 70.83,
+        "recall_at_3_pct": 87.5,
+        "recall_at_5_pct": 91.67,
+        "mrr_at_5": 0.7931,
+        "mean_latency_ms": 0.54
+      },
+      "vector_tfidf": {
+        "queries": 24,
+        "recall_at_1_pct": 66.67,
+        "recall_at_3_pct": 87.5,
+        "recall_at_5_pct": 91.67,
+        "mrr_at_5": 0.7722,
+        "mean_latency_ms": 0.201
+      },
+      "hybrid_rrf": {
+        "queries": 24,
+        "recall_at_1_pct": 70.83,
+        "recall_at_3_pct": 87.5,
+        "recall_at_5_pct": 91.67,
+        "mrr_at_5": 0.7931,
+        "mean_latency_ms": 0.691
+      }
+    }
+  }
+}

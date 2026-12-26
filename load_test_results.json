@@ -1,0 +1,15 @@
+{
+  "corpus_docs_ingested": 6,
+  "indexed_chunks": 65,
+  "concurrency": 8,
+  "total_requests": 400,
+  "success_count": 400,
+  "error_count": 0,
+  "error_rate_pct": 0.0,
+  "wall_time_s": 3.206,
+  "throughput_qps": 124.8,
+  "latency_mean_ms": 63.57,
+  "latency_p50_ms": 66.05,
+  "latency_p95_ms": 97.13,
+  "latency_p99_ms": 119.94
+}
