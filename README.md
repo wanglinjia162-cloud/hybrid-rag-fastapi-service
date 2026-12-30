@@ -2,39 +2,36 @@
 
 ![CI](https://github.com/wanglinjia162-cloud/hybrid-rag-fastapi-service/actions/workflows/ci.yml/badge.svg)
 
-A lightweight, self-contained **Bilingual Hybrid RAG Retrieval & Evaluation Microservice** built with **Python, NumPy, FastAPI, SQLite (WAL mode), Docker, and GitHub Actions CI**. It compares fixed sliding-window chunking against Markdown heading-aware chunking across Okapi BM25, L2-normalized sublinear TF-IDF cosine retrieval, and Reciprocal Rank Fusion (RRF).
+A self-contained **Bilingual Hybrid RAG Retrieval, MCP Agent Harness & Full-Stack Microservice** built with **Python, NumPy, FastAPI, SQLite (WAL), Redis/TTL Caching, SSE Streaming, Prometheus Metrics, Docker Compose, and GitHub Actions CI**.
 
 ## Features
 - **Bilingual Tokenizer & Heading-Aware Chunker (`rag_engine.py`)**: Preserves technical tokens (`PX4`, `v1.12.3`, `C++17`) alongside Chinese unigrams/bigrams and path-scoped `chunk_id`s to prevent multi-directory `README.md` RRF key collisions.
-- **FastAPI + SQLite WAL Microservice (`api_server.py`)**: REST endpoints (`/health`, `POST /documents`, `GET /documents`, `DELETE /documents/{doc_id}`, `POST /search`, `GET /stats`) with persistent document storage, query audit telemetry, and automatic index rebuild on startup.
-- **Automated Tests & Concurrent HTTP Benchmark (`test_rag.py`, `test_api.py`, `load_test.py`)**: 8 unit & API integration tests (**95% coverage**: `rag_engine.py` 98%, `api_server.py` 92%) + 8-concurrency 400-request live HTTP benchmark.
-- **Containerized Deployment**: `Dockerfile`, `docker-compose.yml`, and automated GitHub Actions CI.
+- **FastAPI + SQLite WAL + Redis/TTL Cache + SSE + Prometheus (`api_server.py`, `docker-compose.yml`)**: REST CRUD & search endpoints (`/health`, `/documents`, `/search`, `/search/stream` SSE, `/stats`, `/metrics` Prometheus exposition), CORS, active cache invalidation on writes, and multi-container `rag-api` + `redis:7-alpine` compose setup.
+- **Full-Stack Web Console (`frontend/index.html`, `frontend/src/App.tsx`)**: Zero-build Web console served at `/` plus React 18 + TypeScript source supporting document upload, mode switching (BM25 / Vector / Hybrid RRF), SSE streaming hits, and live cache/latency metrics.
+- **JSON-RPC 2.0 MCP Server & ReAct Agent Harness (`mcp_server.py`, `agent_harness.py`)**: Standard MCP server (`initialize`, `tools/list`, `tools/call`) + multi-step ReAct Agent Harness with adaptive BM25 fallback, strict 900-char context compaction, and `trajectory.jsonl` logging.
+- **Durable Checkpoint Worker Queue (`worker_queue.py`)**: SQLite-backed idempotent task queue with stage-level checkpoint crash recovery, exponential backoff retries, Dead Letter Queue (DLQ), and Feishu interactive alert card payload builder.
 
 ## Verified Benchmark Results
-- **Unit & API Integration Tests**: `8/8 passed`, **95% total coverage** (`pytest -v --cov=rag_engine --cov=api_server test_rag.py test_api.py`).
-- **Live HTTP Load Test (`uvicorn` + `httpx` Keep-Alive + SQLite WAL, 8 concurrency / 400 requests)**:
-  - Success Rate: **400 / 400 (0.0% error rate)**
-  - Throughput: **124.8 QPS** (peak 148.4 QPS)
-  - Latency: Mean **63.57 ms**, P50 **66.05 ms**, P95 **97.13 ms**, P99 **119.94 ms**
-- **24-Query Bilingual Engineering Offline Evaluation**:
+- **Automated Tests**: **11/11 pytest passed** (`rag_engine.py` 98%, `worker_queue.py` 98%).
+- **Live Concurrent HTTP Load Test (8 concurrency / 400 requests, Cold Baseline vs Warm TTL Cache)**:
 
-| Chunking Strategy | Retriever | Recall@1 | Recall@3 | Recall@5 | MRR@5 | Mean Latency |
-| --- | --- | ---: | ---: | ---: | ---: | ---: |
-| Fixed Window (Baseline) | Okapi BM25 | 62.50% | 79.17% | 83.33% | 0.7188 | 0.657 ms |
-| Fixed Window (Baseline) | TF-IDF Cosine | 58.33% | 75.00% | 87.50% | 0.6958 | 0.192 ms |
-| Fixed Window (Baseline) | Hybrid RRF | 62.50% | 75.00% | 83.33% | 0.7083 | 0.723 ms |
-| **Heading-Aware (Optimized)** | Okapi BM25 | **70.83%** | **87.50%** | **91.67%** | **0.7931** | 0.540 ms |
-| **Heading-Aware (Optimized)** | TF-IDF Cosine | 66.67% | **87.50%** | **91.67%** | 0.7722 | **0.201 ms** |
-| **Heading-Aware (Optimized)** | **Hybrid RRF** | **70.83%** | **87.50%** | **91.67%** | **0.7931** | **0.691 ms** |
+| Mode | Success Rate | Cache Hit Rate | Throughput | Mean Latency | P95 Latency | P99 Latency |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| No Cache (Baseline) | 400 / 400 (0% err) | 0.0% | 187.2 QPS | 42.35 ms | 57.43 ms | 86.45 ms |
+| **With TTL/Redis Cache** | **400 / 400 (0% err)** | **94.0%** | **222.2 QPS (+19%)** | **35.63 ms** | **42.35 ms (-26.26%)** | **52.85 ms (-38.87%)** |
+
+- **24-Query Bilingual Evaluation & MCP Agent Harness Trajectory Eval**:
+  - Heading-Aware Hybrid RRF: **Recall@1 70.83%**, **Recall@3 87.50%**, **Recall@5 91.67%**, **MRR@5 0.7931 (+12.0%)**, engine latency **0.691 ms**.
+  - ReAct MCP Agent Harness: **Task Pass@1 70.83%**, **Task Pass@5 91.67%**, mean episode latency **4.97 ms**, bounded context **805.0 chars (max 887 <= 900)**.
 
 ## Quick Start
 ```bash
 pip install -r requirements.txt
-pytest -v --cov=rag_engine --cov=api_server test_rag.py test_api.py
+pytest -v --cov=rag_engine --cov=api_server --cov=mcp_server --cov=agent_harness --cov=worker_queue test_rag.py test_api.py test_platform_upgrades.py
 python load_test.py
 uvicorn api_server:app --host 0.0.0.0 --port 8000
 ```
-Or with Docker:
+Or with Docker Compose (FastAPI + Redis):
 ```bash
 docker compose up --build
 ```

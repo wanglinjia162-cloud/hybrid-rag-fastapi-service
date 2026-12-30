@@ -16,7 +16,7 @@ jobs:
           python-version: "3.12"
       - name: Install dependencies
         run: pip install -r requirements.txt
-      - name: Run unit & API integration tests with coverage
-        run: pytest -v --cov=rag_engine --cov=api_server --cov-report=term-missing test_rag.py test_api.py
-      - name: Run concurrent load benchmark smoke test
+      - name: Run unit, API, MCP, Agent Harness & Worker tests with coverage
+        run: pytest -v --cov=rag_engine --cov=api_server --cov=mcp_server --cov=agent_harness --cov=worker_queue --cov-report=term-missing test_rag.py test_api.py test_platform_upgrades.py
+      - name: Run concurrent load benchmark (cold vs TTL cache)
         run: python load_test.py
